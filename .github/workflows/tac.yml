@@ -1,0 +1,73 @@
+name: Seattle TAC tiles
+
+# Checks every day whether a new Seattle TAC edition has taken effect (the FAA publishes one every 56 days)
+# and, only when it has, rebuilds the tiles from the FAA's GeoTIFF and publishes them on GitHub Pages.
+on:
+  schedule:
+    - cron: '23 14 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['tools/**', '.github/workflows/**']
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: tac-pages
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      edition: ${{ steps.ed.outputs.edition }}
+      build: ${{ steps.ed.outputs.build }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q -r tools/requirements.txt
+      - id: ed
+        name: Which edition is in effect?
+        run: |
+          ED=$(python tools/build_tac.py --check)
+          echo "edition=$ED" >> "$GITHUB_OUTPUT"
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$ED" = "$(cat EDITION 2>/dev/null)" ]; then
+            echo "build=no" >> "$GITHUB_OUTPUT"; echo "Edition $ED is already published."
+          else
+            echo "build=yes" >> "$GITHUB_OUTPUT"; echo "Building edition $ED."
+          fi
+
+  build:
+    needs: check
+    if: needs.check.outputs.build == 'yes'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q -r tools/requirements.txt
+      - name: Build the tiles
+        run: python tools/build_tac.py --edition ${{ needs.check.outputs.edition }} --out site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
+      - name: Record the published edition
+        run: |
+          echo "${{ needs.check.outputs.edition }}" > EDITION
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add EDITION
+          git commit -m "Seattle TAC edition ${{ needs.check.outputs.edition }}" || echo "No change to record"
+          git push
