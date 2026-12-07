@@ -11,6 +11,7 @@ on:
     paths: ['tools/**', '.github/workflows/**']
 
 permissions:
+  actions: read
   contents: write
   pages: write
   id-token: write
@@ -26,8 +27,8 @@ jobs:
       edition: ${{ steps.ed.outputs.edition }}
       build: ${{ steps.ed.outputs.build }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - run: pip install -q -r tools/requirements.txt
@@ -50,19 +51,19 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - run: pip install -q -r tools/requirements.txt
       - name: Build the tiles
         run: python tools/build_tac.py --edition ${{ needs.check.outputs.edition }} --out site
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: site
       - id: deploy
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
       - name: Record the published edition
         run: |
           echo "${{ needs.check.outputs.edition }}" > EDITION
