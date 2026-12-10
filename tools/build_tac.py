@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: LGPL-3.0-or-later
+# Copyright (C) 2026 Stellar Blue Aviation, LLC (https://stellarblueaero.com)
 """Build Web Mercator map tiles of the FAA Seattle Terminal Area Chart around Bremerton National (KPWT).
 
 Straight from the FAA's 300-dpi GeoTIFF: the chart's colour palette is expanded to RGB first, then each zoom

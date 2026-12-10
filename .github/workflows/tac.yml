@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: LGPL-3.0-or-later
+# Copyright (C) 2026 Stellar Blue Aviation, LLC (https://stellarblueaero.com)
 name: Seattle TAC tiles
 
 # Checks every day whether a new Seattle TAC edition has taken effect (the FAA publishes one every 56 days)
